@@ -168,9 +168,21 @@ pub struct Ads {
     pub token: String,
 }
 
+/// Sectigo's "Public Server Authentication CA OV R36", which issues ADS's certificate. Since 20 November 2026 ADS
+/// sends its certificate without it, so nothing leads to a root; trusted here, for ADS alone. Checked against
+/// Sectigo's root R46, SHA-256 65:42:D1:76:BE:D5:0F:19:3C:0C:E2:97:AE:44:EC:D8:A0:A8:6B:EC:2E:DE:68:27:69:34:40:59:B4:E7:85:30.
+// ponytail: pinned to one CA; once ADS sends the intermediate again (or changes CA), go back to `fetch::agent()`.
+const ADS_CA: &[u8] = include_bytes!("sectigo-ov-r36.der");
+
+fn ads_agent() -> ureq::Agent {
+    let roots = ureq::tls::RootCerts::new_with_certs(&[ureq::tls::Certificate::from_der(ADS_CA)]);
+    let tls = ureq::tls::TlsConfig::builder().root_certs(roots).build();
+    fetch::config().tls_config(tls).build().into()
+}
+
 impl Ads {
     fn query(&self, q: &str, fields: &str, rows: &str) -> Result<Vec<Value>> {
-        let request = fetch::agent()
+        let request = ads_agent()
             .get("https://api.adsabs.harvard.edu/v1/search/query")
             .header("Authorization", &format!("Bearer {}", self.token))
             .query("q", q)
@@ -225,7 +237,7 @@ impl Ads {
 
     /// A paper's metadata as ADS exports it, with journals by their full names rather than AASTeX macros.
     pub fn bibtex(&self, bibcode: &str) -> Result<Entry> {
-        let request = fetch::agent()
+        let request = ads_agent()
             .post("https://api.adsabs.harvard.edu/v1/export/bibtex")
             .header("Authorization", &format!("Bearer {}", self.token));
         let reply: Value = request

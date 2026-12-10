@@ -186,11 +186,14 @@ pub fn title_key(title: &str) -> String {
 }
 
 pub fn agent() -> ureq::Agent {
+    config().build().into()
+}
+
+/// How carrel's requests go: who is asking, and how long to wait.
+pub fn config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
     ureq::Agent::config_builder()
         .user_agent(concat!("carrel/", env!("CARGO_PKG_VERSION"), " (personal paper library)"))
         .timeout_global(Some(Duration::from_secs(60)))
-        .build()
-        .into()
 }
 
 pub fn download(url: &str, dest: &Path) -> Result<()> {
