@@ -789,7 +789,7 @@ fn syncing_through_a_server() {
     assert!(c.ok(&["sync"]).contains("keeps them (no token to delete with, or an admin said no); downloaded again"));
     assert!(c.tmp.path("lib/b2021/b2021.bib").exists());
 
-    // With an admin's token, changes go through; deleting is asked for, until another admin accepts.
+    // With an admin's token, changes go through; deleting is asked for, until an admin accepts.
     c.tmp.write("admintok", "admintok\n");
     let connected = c.ok(&[
         "connect",

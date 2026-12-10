@@ -354,7 +354,7 @@ impl Web {
                     response.headers_mut().insert(header::ETAG, format!("\"{sent}\"").parse()?);
                     Ok(response)
                 }
-                // Deleting is asked for, and an admin other than who asks decides.
+                // Deleting is asked for, and an admin decides.
                 Method::DELETE => {
                     if !role.can(Right::Edit) {
                         return refused(StatusCode::FORBIDDEN, "deleting needs a member's token");

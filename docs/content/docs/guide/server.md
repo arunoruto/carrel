@@ -132,7 +132,7 @@ ollama = "http://gpu-box:11434"
 
 Every change on the server through the web UI, its API or [sync](/docs/guide/sharing.md#through-a-carrel-server) takes effect at once and shows on the web UI's **Activity** page: who, what, which paper, when, and for text files the lines that changed. Changes by one person to the same thing within ten minutes make one entry. An admin can **revert** any of them for 30 days; a file changed again since has to have that later change reverted first.
 
-Deleting goes the other way round: it is only **asked for**, by a member in the web UI or by a sync after `carrel rm`, and an admin other than the one asking accepts or declines it. Accepted, the files move to the archive and disappear for everyone; for 30 days an admin can still restore them. Declined, they stay, and a sync that asked downloads them again.
+Deleting goes the other way round: it is only **asked for**, by a member in the web UI or by a sync after `carrel rm`, and an admin accepts or declines it under *Activity → Deletions*, their own requests too (a server may have just one admin). Accepted, the files move to the archive and disappear for everyone; for 30 days an admin can still restore them. Declined, they stay, and a sync that asked downloads them again.
 
 [Private projects](/docs/guide/projects.md#shared-and-private-projects) are the exception: the server keeps them in `users/<name>/projects/`, for their owner alone, and out of the activity.
 

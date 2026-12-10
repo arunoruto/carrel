@@ -337,15 +337,13 @@ impl History {
         Ok(false)
     }
 
-    /// Accepts a deletion, archiving its files, or declines it. Someone else than who asked has to decide.
+    /// Accepts a deletion, archiving its files, or declines it. Any admin decides, the one who asked too: on a
+    /// server with one admin nobody else could, and a sync's deletions still wait for someone to look.
     pub fn decide(&self, id: &str, by: &str, accept: bool) -> Result<()> {
         let mut log = self.log.lock().unwrap();
         let entry = log.iter_mut().find(|e| e.id == id).context("no such request")?;
         if entry.status.as_deref() != Some("pending") {
             bail!("this request was decided already");
-        }
-        if entry.who == by {
-            bail!("someone else has to decide on your own request");
         }
         if accept {
             for t in &entry.files {
@@ -478,7 +476,6 @@ mod tests {
         assert!(!history.request_deletion("alice", Some("a2020"), &paths).unwrap(), "asking again is the same request");
         let id = history.entries(10)[0].id.clone();
         assert_eq!(history.entries(10).len(), 1);
-        assert!(history.decide(&id, "alice", true).unwrap_err().to_string().contains("someone else"));
         history.decide(&id, "bob", true).unwrap();
         assert!(!root.join("a2020").exists(), "archived, and no empty folder left");
         assert!(root.join(".carrel/archive").join(&id).join("a2020/a2020.bib").exists());

@@ -213,7 +213,7 @@
 
   <Dialog bind:open={confirming} title="{deleting && asks(deleting) ? 'Ask to delete' : 'Delete'} {deleting?.name}?">
     {#if deleting && asks(deleting)}
-      <p class="text-sm text-muted">An admin other than you decides. Until then the project stays. Its papers stay in the library either way.</p>
+      <p class="text-sm text-muted">An admin decides. Until then the project stays. Its papers stay in the library either way.</p>
     {:else}
       <p class="text-sm text-muted">This deletes the project; its papers stay in the library.</p>
     {/if}

@@ -78,7 +78,7 @@
       <p class="mt-1 text-sm text-muted">
         {tab === 'changes'
           ? 'Everything changed on this server in the last 30 days. Admins can revert any of it.'
-          : 'Deletions people asked for. An admin other than the one asking decides; deleted files stay restorable for 30 days.'}
+          : 'Deletions people asked for. An admin accepts or declines each, their own too; deleted files stay restorable for 30 days.'}
       </p>
     </div>
     <div class="flex rounded-lg bg-hover p-0.5" role="tablist">
@@ -137,7 +137,6 @@
   {:else}
     <div class="divide-y rounded-xl border bg-card">
       {#each deletions as e (e.id)}
-        {@const own = e.who === app.me?.user}
         <div class="flex flex-wrap items-start gap-3 px-4 py-3">
           <div class="min-w-0 flex-1 space-y-1">
             {@render head(e)}
@@ -148,9 +147,9 @@
             </div>
           </div>
           {#if app.can.admin && e.status === 'pending'}
-            <div class="flex gap-2" title={own ? 'Someone else decides' : undefined}>
-              <Button size="sm" busy={busy === e.id} disabled={own} onclick={() => act(e, () => api.decideDeletion(e.id, false), 'Declined')}><X class="size-3.5" />Decline</Button>
-              <Button size="sm" variant="danger" busy={busy === e.id} disabled={own} onclick={() => act(e, () => api.decideDeletion(e.id, true), 'Deleted; restorable for 30 days')}><Trash2 class="size-3.5" />Accept</Button>
+            <div class="flex gap-2">
+              <Button size="sm" busy={busy === e.id} onclick={() => act(e, () => api.decideDeletion(e.id, false), 'Declined')}><X class="size-3.5" />Decline</Button>
+              <Button size="sm" variant="danger" busy={busy === e.id} onclick={() => act(e, () => api.decideDeletion(e.id, true), 'Deleted; restorable for 30 days')}><Trash2 class="size-3.5" />Accept</Button>
             </div>
           {:else if app.can.admin && e.status === 'accepted'}
             <Button size="sm" busy={busy === e.id} onclick={() => act(e, () => api.revert(e.id), 'Restored')}><RotateCcw class="size-3.5" />Restore</Button>

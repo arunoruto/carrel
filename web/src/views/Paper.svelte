@@ -457,7 +457,7 @@
 
   <Dialog bind:open={removing} title="{asks ? 'Ask to delete' : 'Delete'} {p.id}?">
     {#if asks}
-      <p class="text-sm text-muted">An admin other than you decides. Until then the paper stays; once accepted, its files can be restored for 30 days.</p>
+      <p class="text-sm text-muted">An admin decides. Until then the paper stays; once accepted, its files can be restored for 30 days.</p>
     {:else}
       <p class="text-sm text-muted">This deletes the paper and all its files: PDF, text, figures and notes. Other machines move their copy to <code>.carrel/trash</code> at their next sync.</p>
     {/if}
