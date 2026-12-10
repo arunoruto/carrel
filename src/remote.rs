@@ -615,6 +615,28 @@ impl Library {
         let rights = remote.rights();
         let paths: BTreeSet<String> =
             local.keys().chain(remote_files.keys()).chain(state.files.keys()).cloned().collect();
+        // The papers here after this sync: those whose .bib stays or comes. Files made for a paper deleted here
+        // (the remote, still holding it while an admin decides, makes them anew) don't bring its folder back.
+        let action = |path: &str| {
+            let (l, r) = (local.get(path).map(|(md5, ..)| md5.as_str()), remote_files.get(path).map(String::as_str));
+            decide(l, r, state.files.get(path), keep)
+        };
+        let papers: BTreeSet<String> = paths
+            .iter()
+            .filter_map(|p| Some(p.split_once('/')?.0))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .filter(|dir| {
+                let bib = format!("{dir}/{dir}.bib");
+                match action(&bib) {
+                    Some(Action::Download) => true,
+                    Some(Action::DeleteRemote) => !rights.delete,
+                    Some(Action::DeleteLocal) => false,
+                    _ => local.contains_key(&bib),
+                }
+            })
+            .map(String::from)
+            .collect();
         let mut plan = vec![];
         for path in paths {
             let l = local.get(&path).map(|(md5, ..)| md5.as_str());
@@ -622,7 +644,9 @@ impl Library {
             if keep.is_some() && decide(l, r, state.files.get(&path), None) == Some(Action::Conflict) {
                 outcome.settled.push(path.clone());
             }
+            let orphan = generated(&path) && path.split_once('/').is_some_and(|(dir, _)| !papers.contains(dir));
             match decide(l, r, state.files.get(&path), keep) {
+                Some(Action::Download) if orphan => {}
                 Some(Action::Upload) if r.is_some() && !rights.edit => outcome.unshared.push(path),
                 Some(Action::DeleteRemote) if !rights.delete => {
                     outcome.restored.push(path.clone());

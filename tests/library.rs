@@ -747,6 +747,26 @@ fn sharing_through_a_remote() {
     assert!(b.root.join("reading-list.txt").exists());
 }
 
+#[test]
+fn deleted_papers_stay_deleted() {
+    use carrel::remote::{Action, Folder};
+    let tmp = Tmp::new("deleted");
+    let a = library(&tmp);
+    let remote = Folder(tmp.path("remote"));
+    fs::create_dir(&remote.0).unwrap();
+    let sync = |lib: &Library| lib.sync(&remote, None, false, |_, _| {}).unwrap().done;
+    let (id, _) = a.add(&tmp.write("in/graph-theory.pdf", FAKE_PDF).to_string_lossy()).unwrap();
+    tmp.write("lib/reading-list.txt", "keeps the remote from emptying");
+    sync(&a);
+    // Deleted here while the remote, still holding it (a deletion an admin hasn't decided yet), looks up its
+    // references: they don't bring the folder back.
+    a.remove(&id).unwrap();
+    tmp.write(&format!("remote/{id}/references.json"), "[]");
+    assert!(sync(&a).iter().all(|(_, action)| *action == Action::DeleteRemote));
+    assert!(!a.root.join(&id).exists());
+    assert!(sync(&a).is_empty() && !a.root.join(&id).exists(), "nor the next sync");
+}
+
 /// Hands out a made-up listing, or edits a file while it uploads to a folder.
 struct Rigged<'a> {
     folder: &'a carrel::remote::Folder,
