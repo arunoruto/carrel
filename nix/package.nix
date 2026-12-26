@@ -3,13 +3,45 @@
   callPackage,
   craneLib,
   linkFarm,
+  llvmPackages_21,
   python3,
 }:
 
 let
   cargoToml = (lib.importTOML ../Cargo.toml).package;
   # The extractor's Python, from nixpkgs instead of downloaded by uv at runtime: works offline.
-  python = python3.withPackages (ps: [ ps.pymupdf4llm ]);
+  # mupdf generates pymupdf's C++ bindings by parsing its headers with libclang's Python bindings. With
+  # LLVM 23 (nixpkgs-unstable since 2026-12) that parse no longer finds fz_pixmap's `refs` member and the
+  # build fails, so parse with LLVM 21 until nixpkgs fixes mupdf. mupdf runs the parse with the build
+  # platform's interpreter (pythonOnBuildForHost), which only carries the override with `self` set.
+  # nixpkgs' recipe fits LLVM 23's sources only: 21's bindings ship no pyproject.toml and load libclang
+  # differently, so both are supplied here.
+  pythonWithClang21 = python3.override {
+    self = pythonWithClang21;
+    packageOverrides = _: super: {
+      clang = (super.clang.override { llvmPackages = llvmPackages_21; }).overridePythonAttrs {
+        build-system = [ super.setuptools ];
+        postPatch = ''
+          cat > pyproject.toml <<'EOF'
+          [build-system]
+          requires = ["setuptools"]
+          build-backend = "setuptools.build_meta"
+
+          [project]
+          name = "clang"
+          version = "${llvmPackages_21.libclang.version}"
+
+          [tool.setuptools]
+          packages = ["clang"]
+          EOF
+          echo 'Config.set_library_path("${lib.getLib llvmPackages_21.libclang}/lib")' >> clang/cindex.py
+        '';
+        # The suite tracks LLVM 23's bindings.
+        doCheck = false;
+      };
+    };
+  };
+  python = pythonWithClang21.withPackages (ps: [ ps.pymupdf4llm ]);
   web = callPackage ./web.nix { };
   common = {
     pname = cargoToml.name;
